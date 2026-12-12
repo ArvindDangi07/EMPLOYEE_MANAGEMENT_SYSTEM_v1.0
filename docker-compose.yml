@@ -1,0 +1,129 @@
+# Employee Management System - full stack on one machine
+# Run:  docker compose up -d --build
+# Needs a .env file next to this file (DB_PASSWORD, MAIL_USERNAME, MAIL_PASSWORD)
+#
+# application.properties files are NOT changed. Spring Boot lets environment
+# variables override them (SPRING_DATASOURCE_URL overrides spring.datasource.url, etc.)
+
+name: ems
+
+# ---------- shared settings ----------
+x-base-env: &base-env
+  EUREKA_INSTANCE_PREFER_IP_ADDRESS: "true"
+  JAVA_TOOL_OPTIONS: "-Xmx300m -Deureka.client.serviceUrl.defaultZone=http://eureka-server:8761/eureka/"
+
+x-app-env: &app-env
+  <<: *base-env
+  MANAGEMENT_ZIPKIN_TRACING_ENDPOINT: http://zipkin:9411/api/v2/spans
+  SPRING_DATASOURCE_USERNAME: root
+  SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+
+x-app: &app
+  restart: on-failure
+  depends_on:
+    mysql:
+      condition: service_healthy
+    eureka-server:
+      condition: service_started
+    zipkin:
+      condition: service_started
+
+services:
+
+  # ---------- infrastructure ----------
+  mysql:
+    image: mysql:8
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+    ports:
+      - "3307:3306"   # host 3307 -> container 3306 (avoids clash with any local MySQL)
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  zipkin:
+    image: openzipkin/zipkin
+    restart: unless-stopped
+    ports:
+      - "9411:9411"
+
+  eureka-server:
+    build: ./Eureka-Server
+    image: eureka-server
+    restart: on-failure
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xmx300m"
+    ports:
+      - "8761:8761"
+
+  api-gateway:
+    build: ./Api-Gateway
+    image: api-gateway
+    restart: on-failure
+    environment:
+      <<: *base-env
+    depends_on:
+      eureka-server:
+        condition: service_started
+    ports:
+      - "9090:9090"
+
+  # ---------- microservices ----------
+  auth-service:
+    <<: *app
+    build: ./Employee_Security
+    image: employee-security
+    environment:
+      <<: *app-env
+      SPRING_DATASOURCE_URL: "jdbc:mysql://mysql:3306/securelogin?createDatabaseIfNotExist=true&allowPublicKeyRetrieval=true&useSSL=false"
+      SPRING_MAIL_USERNAME: ${MAIL_USERNAME:-}
+      SPRING_MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+
+  employee-service:
+    <<: *app
+    build: ./Employee
+    image: employee-service
+    environment:
+      <<: *app-env
+      SPRING_DATASOURCE_URL: "jdbc:mysql://mysql:3306/employee_management_db?createDatabaseIfNotExist=true&allowPublicKeyRetrieval=true&useSSL=false"
+
+  department-service:
+    <<: *app
+    build: ./Department
+    image: department-service
+    environment:
+      <<: *app-env
+      SPRING_DATASOURCE_URL: "jdbc:mysql://mysql:3306/department_db?createDatabaseIfNotExist=true&allowPublicKeyRetrieval=true&useSSL=false"
+
+  organization-service:
+    <<: *app
+    build: ./Organization
+    image: organization-service
+    environment:
+      <<: *app-env
+      SPRING_DATASOURCE_URL: "jdbc:mysql://mysql:3306/organization_db?createDatabaseIfNotExist=true&allowPublicKeyRetrieval=true&useSSL=false"
+
+  attendance-service:
+    <<: *app
+    build: ./Attendance
+    image: attendance-service
+    environment:
+      <<: *app-env
+      SPRING_DATASOURCE_URL: "jdbc:mysql://mysql:3306/attendance_db?createDatabaseIfNotExist=true&allowPublicKeyRetrieval=true&useSSL=false"
+
+  payroll-service:
+    <<: *app
+    build: ./Payroll
+    image: payroll-service
+    environment:
+      <<: *app-env
+      SPRING_DATASOURCE_URL: "jdbc:mysql://mysql:3306/payroll_db?createDatabaseIfNotExist=true&allowPublicKeyRetrieval=true&useSSL=false"
+
+volumes:
+  mysql_data:
