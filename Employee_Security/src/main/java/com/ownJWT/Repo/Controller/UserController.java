@@ -2,6 +2,7 @@ package com.ownJWT.Repo.Controller;
 
 import java.util.List;
 import java.util.Optional;
+import com.ownJWT.Response.UserResponse;
 
 import com.ownJWT.Repo.UserRepository;
 import com.ownJWT.model.ForgotRequest;
@@ -66,11 +67,11 @@ public class UserController {
 
     // 2. Fetch All Users
     @GetMapping("/users")
-    public ResponseEntity<List<User>> fetchUsers()
-    {
-        List<User> list = userService.getUsers();
+    public ResponseEntity<List<UserResponse>> fetchUsers() {
 
-        if (list == null || list.isEmpty()) {
+        List<UserResponse> list = userService.getUsers();
+
+        if (list.isEmpty()) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
         }
 
