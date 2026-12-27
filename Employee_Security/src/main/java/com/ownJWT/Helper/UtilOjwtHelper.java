@@ -27,7 +27,15 @@ public class UtilOjwtHelper{
     public static final long JWT_TOKEN_VALIDITY = 5 * 60 * 60;
 
     // Secret key (must be 32+ chars for HS256)
-    private final String SECRET = "MySuperSecretKeyForJWTEmployeeService123!";
+    private final String SECRET = readSecret();
+
+    private static String readSecret() {
+        String s = System.getenv("JWT_SECRET");
+        if (s == null || s.length() < 32) {
+            throw new IllegalStateException("JWT_SECRET environment variable must be set (min 32 characters)");
+        }
+        return s;
+    }
 
     // Convert secret to signing key
     private Key getSigningKey() {

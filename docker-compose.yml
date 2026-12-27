@@ -37,7 +37,7 @@ services:
     environment:
       MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
     ports:
-      - "3307:3306"   # host 3307 -> container 3306 (avoids clash with any local MySQL)
+      - "127.0.0.1:3307:3306"   # only reachable from this computer
     volumes:
       - mysql_data:/var/lib/mysql
     healthcheck:
@@ -68,6 +68,7 @@ services:
     restart: on-failure
     environment:
       <<: *base-env
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
     depends_on:
       eureka-server:
         condition: service_started
@@ -84,6 +85,7 @@ services:
       SPRING_DATASOURCE_URL: "jdbc:mysql://mysql:3306/securelogin?createDatabaseIfNotExist=true&allowPublicKeyRetrieval=true&useSSL=false"
       SPRING_MAIL_USERNAME: ${MAIL_USERNAME:-}
       SPRING_MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
 
   employee-service:
     <<: *app
