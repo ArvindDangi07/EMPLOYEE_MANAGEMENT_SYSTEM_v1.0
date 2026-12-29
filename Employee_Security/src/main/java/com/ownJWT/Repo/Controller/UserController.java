@@ -3,7 +3,7 @@ package com.ownJWT.Repo.Controller;
 import java.util.List;
 import java.util.Optional;
 import com.ownJWT.Response.UserResponse;
-
+import com.ownJWT.Response.UserResponse;
 import com.ownJWT.Repo.UserRepository;
 import com.ownJWT.model.ForgotRequest;
 import com.ownJWT.service.ForgotPasswordService;
