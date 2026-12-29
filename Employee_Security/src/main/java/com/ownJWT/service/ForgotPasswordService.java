@@ -169,4 +169,3 @@ public class ForgotPasswordService {
         return true;
     }
 }
-```
